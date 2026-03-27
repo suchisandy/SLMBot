@@ -1,0 +1,27 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: slmbot-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: slmbot-api
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env.example
+    environment:
+      - MONGO_URI=mongodb://mongo:27017
+    ports:
+      - "8000:8000"
+    depends_on:
+      - mongo
+
+volumes:
+  mongo_data:

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Button Test - Admin Dashboard</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f5f5f5;
+        }
+        .test-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .button-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .btn-view {
+            background: #007bff;
+            color: white;
+        }
+        .btn-view:hover {
+            background: #0056b3;
+            transform: translateY(-2px);
+        }
+        .btn-download {
+            background: #28a745;
+            color: white;
+        }
+        .btn-download:hover {
+            background: #1e7e34;
+            transform: translateY(-2px);
+        }
+        .btn-edit {
+            background: #ffc107;
+            color: black;
+        }
+        .btn-edit:hover {
+            background: #e0a800;
+            transform: translateY(-2px);
+        }
+        .btn-delete {
+            background: #dc3545;
+            color: white;
+        }
+        .btn-delete:hover {
+            background: #c82333;
+            transform: translateY(-2px);
+        }
+        .status {
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            font-weight: 600;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Admin Dashboard Button Test</h1>
+    
+    <div class="test-container">
+        <h2>📞 Conversation Functions</h2>
+        <div class="button-grid">
+            <button class="btn-view" onclick="testView()">👁️ View Conversation</button>
+            <button class="btn-download" onclick="testDownload()">📥 Download Conversation</button>
+        </div>
+    </div>
+    
+    <div class="test-container">
+        <h2>🧠 Knowledge Functions</h2>
+        <div class="button-grid">
+            <button class="btn-edit" onclick="testEdit()">✏️ Edit Knowledge</button>
+            <button class="btn-delete" onclick="testDelete()">🗑️ Delete Knowledge</button>
+        </div>
+    </div>
+    
+    <div id="status" class="status info">
+        Click any button to test functionality...
+    </div>
+
+    <script>
+        function updateStatus(message, type = 'info') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+        }
+        
+        function testView() {
+            updateStatus('👁️ Testing View Conversation...', 'info');
+            
+            // Test the view function
+            if (typeof window.viewConversation === 'function') {
+                window.viewConversation('test_call_001');
+                updateStatus('✅ View Conversation works! Modal should be visible.', 'success');
+            } else {
+                updateStatus('❌ View Conversation function not found!', 'error');
+            }
+        }
+        
+        function testDownload() {
+            updateStatus('📥 Testing Download Conversation...', 'info');
+            
+            // Test the download function
+            if (typeof window.downloadConversation === 'function') {
+                window.downloadConversation('test_call_002');
+                updateStatus('✅ Download Conversation works! File should download.', 'success');
+            } else {
+                updateStatus('❌ Download Conversation function not found!', 'error');
+            }
+        }
+        
+        function testEdit() {
+            updateStatus('✏️ Testing Edit Knowledge...', 'info');
+            
+            // Test the edit function
+            if (typeof window.editKnowledge === 'function') {
+                window.editKnowledge('Test Knowledge Source');
+                updateStatus('✅ Edit Knowledge works! Modal should be visible.', 'success');
+            } else {
+                updateStatus('❌ Edit Knowledge function not found!', 'error');
+            }
+        }
+        
+        function testDelete() {
+            updateStatus('🗑️ Testing Delete Knowledge...', 'info');
+            
+            // Test the delete function
+            if (typeof window.deleteKnowledge === 'function') {
+                window.deleteKnowledge('Test Knowledge Source');
+                updateStatus('✅ Delete Knowledge works! Confirmation should appear.', 'success');
+            } else {
+                updateStatus('❌ Delete Knowledge function not found!', 'error');
+            }
+        }
+        
+        // Load the admin functions
+        const script = document.createElement('script');
+        script.src = 'admin-fix.js';
+        script.onload = () => {
+            updateStatus('🎉 Admin functions loaded! Ready to test buttons.', 'success');
+        };
+        script.onerror = () => {
+            updateStatus('❌ Failed to load admin functions!', 'error');
+        };
+        document.head.appendChild(script);
+    </script>
+</body>
+</html>

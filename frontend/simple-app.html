@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SLMBot Simple App</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🤖 SLMBot</h1>
+            <p>AI Voice Assistant - Simple Working Version</p>
+            <div style="margin-top: 15px;">
+                <a href="admin.html" style="color: white; text-decoration: none; background: rgba(255,255,255,0.2); padding: 8px 16px; border-radius: 20px; font-size: 0.9rem; margin-right: 10px;">🛠️ Admin Dashboard</a>
+                <a href="diagnostic.html" style="color: white; text-decoration: none; background: rgba(255,255,255,0.2); padding: 8px 16px; border-radius: 20px; font-size: 0.9rem;">🔧 Diagnostic</a>
+            </div>
+        </header>
+
+        <main>
+            <div class="phone-section">
+                <div class="input-group">
+                    <label for="phoneInput">Phone Number:</label>
+                    <input type="tel" id="phoneInput" placeholder="Enter phone number" value="+1234567890">
+                    <button id="dialBtn" class="primary"><span>📞</span><span>Start Call</span></button>
+                    <button id="endCallBtn" class="danger" style="display: none;"><span>📞</span><span>End Call</span></button>
+                    <button id="testMicBtn" class="info"><span>🎤</span><span>Test Microphone</span></button>
+                </div>
+
+                <div class="status-bar">
+                    <div class="status-indicator">
+                        <span class="voice-indicator inactive" id="voiceIndicator"></span>
+                        <span>Status: <span id="status">Ready</span></span>
+                    </div>
+                    <span id="callId"></span>
+                </div>
+            </div>
+
+            <div class="chat-section">
+                <div class="chat-container">
+                    <div id="chat" class="chat-messages"></div>
+                </div>
+
+                <div class="input-section">
+                    <div class="text-input-group">
+                        <input type="text" id="textInput" placeholder="Type your message..." disabled>
+                        <button id="sendBtn" disabled>Send</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Simple working version of the app
+        console.log('🚀 Loading simple SLBot app...');
+        
+        const API_BASE = 'http://localhost:8080';
+        let callId = null;
+        let recognition = null;
+        let isListening = false;
+
+        // Elements
+        const elements = {
+            phoneInput: document.getElementById('phoneInput'),
+            dialBtn: document.getElementById('dialBtn'),
+            endCallBtn: document.getElementById('endCallBtn'),
+            testMicBtn: document.getElementById('testMicBtn'),
+            textInput: document.getElementById('textInput'),
+            sendBtn: document.getElementById('sendBtn'),
+            status: document.getElementById('status'),
+            callId: document.getElementById('callId'),
+            chat: document.getElementById('chat'),
+            voiceIndicator: document.getElementById('voiceIndicator')
+        };
+
+        // Status function
+        function setStatus(text) {
+            elements.status.textContent = text;
+            if (text === 'Listening...') {
+                elements.voiceIndicator.classList.remove('inactive');
+                elements.voiceIndicator.classList.add('listening');
+            } else {
+                elements.voiceIndicator.classList.add('inactive');
+                elements.voiceIndicator.classList.remove('listening');
+            }
+        }
+
+        // Add message to chat
+        function addMessage(role, text) {
+            const wrap = document.createElement('div');
+            wrap.className = `msg ${role}`;
+
+            const roleDiv = document.createElement('div');
+            roleDiv.className = 'role';
+            roleDiv.textContent = role;
+
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble';
+            bubble.textContent = text;
+
+            wrap.appendChild(roleDiv);
+            wrap.appendChild(bubble);
+            elements.chat.appendChild(wrap);
+            elements.chat.scrollTop = elements.chat.scrollHeight;
+        }
+
+        // Speak text
+        function speak(text) {
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(text);
+                window.speechSynthesis.speak(utterance);
+                console.log('🔊 Speaking:', text);
+            } else {
+                console.log('❌ Speech synthesis not available');
+            }
+        }
+
+        // Start call function
+        async function startCall() {
+            const phone = elements.phoneInput.value.trim();
+            if (!phone) {
+                alert('Please enter a phone number');
+                return;
+            }
+
+            try {
+                setStatus('Connecting...');
+                elements.dialBtn.disabled = true;
+                elements.dialBtn.innerHTML = '<span>🔄</span><span>Connecting...</span>';
+
+                const response = await fetch(`${API_BASE}/api/calls/start`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: '{}'
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                const data = await response.json();
+                callId = data.call_id;
+                elements.callId.textContent = `Call ID: ${callId}`;
+                
+                // Update UI
+                elements.endCallBtn.style.display = 'inline-block';
+                elements.dialBtn.style.display = 'none';
+                elements.textInput.disabled = false;
+                elements.sendBtn.disabled = false;
+                setStatus('In Call');
+
+                // Add welcome message
+                addMessage('assistant', `Hi there! Thank you for calling from ${phone}. I'm your AI assistant. How can I assist you today?`);
+                speak(`Hi there! Thank you for calling from ${phone}. I'm your AI assistant. How can I assist you today?`);
+
+                console.log('✅ Call started:', callId);
+
+            } catch (error) {
+                setStatus('Error');
+                console.error('❌ Call start failed:', error);
+                alert('Failed to start call: ' + error.message);
+                
+                // Reset button
+                elements.dialBtn.disabled = false;
+                elements.dialBtn.innerHTML = '<span>📞</span><span>Start Call</span>';
+            }
+        }
+
+        // End call function
+        function endCall() {
+            callId = null;
+            elements.callId.textContent = '';
+            elements.endCallBtn.style.display = 'none';
+            elements.dialBtn.style.display = 'inline-block';
+            elements.textInput.disabled = true;
+            elements.sendBtn.disabled = true;
+            setStatus('Ready');
+            
+            if (recognition) {
+                recognition.stop();
+                isListening = false;
+            }
+            
+            addMessage('system', 'Call ended');
+            console.log('📞 Call ended');
+        }
+
+        // Send message function
+        async function sendMessage() {
+            const text = elements.textInput.value.trim();
+            if (!text || !callId) return;
+
+            addMessage('user', text);
+            elements.textInput.value = '';
+            setStatus('Thinking...');
+
+            try {
+                const response = await fetch(`${API_BASE}/api/calls/${callId}/message-phi3`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({text: text})
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                const data = await response.json();
+                addMessage('assistant', data.answer);
+                speak(data.answer);
+                setStatus('In Call');
+
+            } catch (error) {
+                setStatus('Error');
+                console.error('❌ Message send failed:', error);
+                addMessage('system', 'Error: ' + error.message);
+            }
+        }
+
+        // Test microphone
+        function testMicrophone() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            
+            if (!SpeechRecognition) {
+                alert('Speech recognition not supported in this browser');
+                return;
+            }
+
+            if (isListening) {
+                recognition.stop();
+                isListening = false;
+                elements.testMicBtn.innerHTML = '<span>🎤</span><span>Test Microphone</span>';
+                setStatus('Ready');
+                return;
+            }
+
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US';
+
+            recognition.onstart = () => {
+                isListening = true;
+                elements.testMicBtn.innerHTML = '<span>🔇</span><span>Stop Testing</span>';
+                setStatus('Listening...');
+                console.log('🎤 Microphone test started');
+            };
+
+            recognition.onresult = (event) => {
+                const result = event.results[0][0].transcript;
+                console.log('🗣️ Heard:', result);
+                addMessage('system', `Microphone test: You said "${result}"`);
+                speak(`I heard you say: ${result}`);
+            };
+
+            recognition.onerror = (event) => {
+                console.error('❌ Speech recognition error:', event.error);
+                setStatus('Error');
+                alert('Speech recognition error: ' + event.error);
+                isListening = false;
+                elements.testMicBtn.innerHTML = '<span>🎤</span><span>Test Microphone</span>';
+            };
+
+            recognition.onend = () => {
+                isListening = false;
+                elements.testMicBtn.innerHTML = '<span>🎤</span><span>Test Microphone</span>';
+                setStatus('Ready');
+                console.log('🎤 Microphone test ended');
+            };
+
+            recognition.start();
+        }
+
+        // Event listeners
+        elements.dialBtn.addEventListener('click', startCall);
+        elements.endCallBtn.addEventListener('click', endCall);
+        elements.testMicBtn.addEventListener('click', testMicrophone);
+        elements.sendBtn.addEventListener('click', sendMessage);
+        elements.textInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        // Test API on load
+        fetch(`${API_BASE}/api/health`)
+            .then(response => response.json())
+            .then(data => {
+                console.log('✅ Backend connected:', data);
+                addMessage('system', '✅ Connected to backend API');
+            })
+            .catch(error => {
+                console.error('❌ Backend connection failed:', error);
+                addMessage('system', '❌ Backend connection failed');
+            });
+
+        console.log('✅ Simple SLBot app loaded successfully!');
+    </script>
+</body>
+</html>

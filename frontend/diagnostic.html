@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SLBot Diagnostic</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .test-section h3 { margin-top: 0; color: #333; }
+        .status { padding: 10px; margin: 10px 0; border-radius: 5px; }
+        .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .warning { background: #fff3cd; color: #856404; border: 1px solid #ffeaa7; }
+        .info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; border: none; border-radius: 5px; }
+        .btn-primary { background: #007bff; color: white; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-warning { background: #ffc107; color: black; }
+        .btn-danger { background: #dc3545; color: white; }
+        .log { background: #f8f9fa; padding: 10px; margin: 10px 0; border-radius: 5px; font-family: monospace; font-size: 12px; max-height: 200px; overflow-y: auto; }
+        input { padding: 8px; margin: 5px; border: 1px solid #ddd; border-radius: 3px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 SLBot Complete Diagnostic</h1>
+        <p>This page will test all components of the SLBot system to identify issues.</p>
+
+        <div class="test-section">
+            <h3>🌐 Server Connectivity</h3>
+            <button onclick="testFrontend()" class="btn-primary">Test Frontend (8080)</button>
+            <button onclick="testBackend()" class="btn-primary">Test Backend (8000)</button>
+            <button onclick="testAPI()" class="btn-success">Test API Endpoints</button>
+            <div id="server-status"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>🎤 Voice Features</h3>
+            <button onclick="testSpeechRecognition()" class="btn-warning">Test Speech Recognition</button>
+            <button onclick="testSpeechSynthesis()" class="btn-warning">Test Speech Synthesis</button>
+            <div id="voice-status"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>📱 Application Functions</h3>
+            <input type="tel" id="phoneInput" placeholder="Phone number" value="+1234567890">
+            <button onclick="testCallStart()" class="btn-success">Test Call Start</button>
+            <button onclick="testMessage()" class="btn-success">Test Message Send</button>
+            <div id="app-status"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>🔍 Browser Information</h3>
+            <button onclick="showBrowserInfo()" class="btn-info">Show Browser Info</button>
+            <div id="browser-info"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>📋 Diagnostic Log</h3>
+            <button onclick="clearLog()" class="btn-danger">Clear Log</button>
+            <div id="diagnostic-log" class="log"></div>
+        </div>
+    </div>
+
+    <script>
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('diagnostic-log');
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.innerHTML = `<span style="color: #666;">[${timestamp}]</span> ${message}`;
+            logEntry.style.margin = '2px 0';
+            logDiv.appendChild(logEntry);
+            logDiv.scrollTop = logDiv.scrollHeight;
+            console.log(`[${timestamp}] ${message}`);
+        }
+
+        function updateStatus(elementId, message, type = 'info') {
+            const element = document.getElementById(elementId);
+            element.innerHTML = `<div class="status ${type}">${message}</div>`;
+        }
+
+        async function testFrontend() {
+            log('🌐 Testing frontend server...');
+            try {
+                const response = await fetch('http://localhost:8080/diagnostic.html');
+                if (response.ok) {
+                    updateStatus('server-status', '✅ Frontend server is working on port 8080', 'success');
+                    log('✅ Frontend server working');
+                } else {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+            } catch (error) {
+                updateStatus('server-status', `❌ Frontend server error: ${error.message}`, 'error');
+                log(`❌ Frontend server error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testBackend() {
+            log('🔧 Testing backend server...');
+            try {
+                const response = await fetch('http://localhost:8080/health');
+                const data = await response.json();
+                if (response.ok && data.status === 'ok') {
+                    updateStatus('server-status', '✅ Backend server is working on port 8000', 'success');
+                    log('✅ Backend server working');
+                } else {
+                    throw new Error('Invalid response');
+                }
+            } catch (error) {
+                updateStatus('server-status', `❌ Backend server error: ${error.message}`, 'error');
+                log(`❌ Backend server error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testAPI() {
+            log('🔌 Testing API endpoints...');
+            try {
+                // Test call start
+                const callResponse = await fetch('http://localhost:8080/api/calls/start', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: '{}'
+                });
+                
+                if (callResponse.ok) {
+                    const callData = await callResponse.json();
+                    log(`✅ Call start API working: ${callData.call_id}`);
+                    
+                    // Test message endpoint
+                    const messageResponse = await fetch(`http://localhost:8080/api/calls/${callData.call_id}/message-phi3`, {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({text: 'test message'})
+                    });
+                    
+                    if (messageResponse.ok) {
+                        log('✅ Message API working');
+                        updateStatus('server-status', '✅ All API endpoints are working', 'success');
+                    } else {
+                        log(`⚠️ Message API failed: ${messageResponse.status}`, 'warning');
+                        updateStatus('server-status', '⚠️ Some API endpoints have issues', 'warning');
+                    }
+                } else {
+                    throw new Error(`Call start failed: ${callResponse.status}`);
+                }
+            } catch (error) {
+                updateStatus('server-status', `❌ API test failed: ${error.message}`, 'error');
+                log(`❌ API test failed: ${error.message}`, 'error');
+            }
+        }
+
+        function testSpeechRecognition() {
+            log('🎤 Testing speech recognition...');
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            
+            if (SpeechRecognition) {
+                const recognition = new SpeechRecognition();
+                recognition.onstart = () => {
+                    updateStatus('voice-status', '✅ Speech recognition started - try saying something', 'success');
+                    log('✅ Speech recognition started');
+                };
+                
+                recognition.onresult = (event) => {
+                    const result = event.results[0][0].transcript;
+                    updateStatus('voice-status', `✅ Speech recognition working - heard: "${result}"`, 'success');
+                    log(`✅ Speech recognition heard: "${result}"`);
+                    recognition.stop();
+                };
+                
+                recognition.onerror = (event) => {
+                    updateStatus('voice-status', `❌ Speech recognition error: ${event.error}`, 'error');
+                    log(`❌ Speech recognition error: ${event.error}`, 'error');
+                };
+                
+                recognition.start();
+                setTimeout(() => {
+                    if (recognition) recognition.stop();
+                }, 5000);
+            } else {
+                updateStatus('voice-status', '❌ Speech recognition not supported in this browser', 'error');
+                log('❌ Speech recognition not supported', 'error');
+            }
+        }
+
+        function testSpeechSynthesis() {
+            log('🔊 Testing speech synthesis...');
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance('This is a test of the SLBot speech synthesis system');
+                utterance.onstart = () => {
+                    updateStatus('voice-status', '✅ Speech synthesis started - you should hear audio', 'success');
+                    log('✅ Speech synthesis started');
+                };
+                utterance.onend = () => {
+                    updateStatus('voice-status', '✅ Speech synthesis completed successfully', 'success');
+                    log('✅ Speech synthesis completed');
+                };
+                utterance.onerror = (event) => {
+                    updateStatus('voice-status', `❌ Speech synthesis error: ${event.error}`, 'error');
+                    log(`❌ Speech synthesis error: ${event.error}`, 'error');
+                };
+                window.speechSynthesis.speak(utterance);
+            } else {
+                updateStatus('voice-status', '❌ Speech synthesis not supported in this browser', 'error');
+                log('❌ Speech synthesis not supported', 'error');
+            }
+        }
+
+        async function testCallStart() {
+            log('📞 Testing call start function...');
+            const phone = document.getElementById('phoneInput').value;
+            
+            try {
+                const response = await fetch('http://localhost:8080/api/calls/start', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: '{}'
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    updateStatus('app-status', `✅ Call started successfully - Call ID: ${data.call_id}`, 'success');
+                    log(`✅ Call started with ID: ${data.call_id}`);
+                    
+                    // Store call ID for message test
+                    window.testCallId = data.call_id;
+                } else {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+            } catch (error) {
+                updateStatus('app-status', `❌ Call start failed: ${error.message}`, 'error');
+                log(`❌ Call start failed: ${error.message}`, 'error');
+            }
+        }
+
+        async function testMessage() {
+            if (!window.testCallId) {
+                updateStatus('app-status', '⚠️ Please start a call first', 'warning');
+                log('⚠️ No call ID available - start a call first', 'warning');
+                return;
+            }
+            
+            log('💬 Testing message send...');
+            try {
+                const response = await fetch(`http://localhost:8080/api/calls/${window.testCallId}/message-phi3`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({text: 'Hello, this is a test message from the diagnostic tool'})
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    updateStatus('app-status', `✅ Message sent successfully - Response: ${data.answer?.substring(0, 50)}...`, 'success');
+                    log(`✅ Message response: ${data.answer}`);
+                } else {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+            } catch (error) {
+                updateStatus('app-status', `❌ Message send failed: ${error.message}`, 'error');
+                log(`❌ Message send failed: ${error.message}`, 'error');
+            }
+        }
+
+        function showBrowserInfo() {
+            log('🔍 Collecting browser information...');
+            const info = {
+                userAgent: navigator.userAgent,
+                language: navigator.language,
+                platform: navigator.platform,
+                cookieEnabled: navigator.cookieEnabled,
+                onLine: navigator.onLine,
+                speechRecognition: !!(window.SpeechRecognition || window.webkitSpeechRecognition),
+                speechSynthesis: !!window.speechSynthesis,
+                localStorage: !!window.localStorage,
+                sessionStorage: !!window.sessionStorage
+            };
+            
+            const infoHtml = `
+                <div class="status info">
+                    <strong>Browser:</strong> ${info.userAgent}<br>
+                    <strong>Language:</strong> ${info.language}<br>
+                    <strong>Platform:</strong> ${info.platform}<br>
+                    <strong>Online:</strong> ${info.onLine ? 'Yes' : 'No'}<br>
+                    <strong>Speech Recognition:</strong> ${info.speechRecognition ? '✅ Supported' : '❌ Not Supported'}<br>
+                    <strong>Speech Synthesis:</strong> ${info.speechSynthesis ? '✅ Supported' : '❌ Not Supported'}<br>
+                    <strong>Local Storage:</strong> ${info.localStorage ? '✅ Available' : '❌ Not Available'}<br>
+                    <strong>Session Storage:</strong> ${info.sessionStorage ? '✅ Available' : '❌ Not Available'}
+                </div>
+            `;
+            
+            document.getElementById('browser-info').innerHTML = infoHtml;
+            log('✅ Browser information collected');
+        }
+
+        function clearLog() {
+            document.getElementById('diagnostic-log').innerHTML = '';
+            log('📋 Log cleared');
+        }
+
+        // Auto-run some tests on load
+        window.onload = function() {
+            log('🚀 Diagnostic page loaded');
+            setTimeout(() => {
+                testFrontend();
+                setTimeout(() => {
+                    testBackend();
+                    setTimeout(() => {
+                        showBrowserInfo();
+                    }, 1000);
+                }, 1000);
+            }, 500);
+        };
+    </script>
+</body>
+</html>

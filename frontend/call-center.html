@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SLBot Call Center Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .call-center-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #ffffff;
+            padding: 30px;
+            border-radius: 20px;
+            margin-bottom: 30px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        
+        .call-center-header h1 {
+            color: #ffffff;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 900;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .call-center-header p {
+            color: #ffffff;
+            font-size: 1.2rem;
+            font-weight: 600;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+        }
+        
+        .call-center-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        
+        .call-center-card {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+        }
+        
+        .call-center-card::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 20px;
+            z-index: -1;
+            opacity: 0.7;
+        }
+        
+        .call-center-card h3 {
+            color: #ffffff;
+            margin-bottom: 20px;
+            font-size: 1.4rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 800;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+        }
+        
+        .live-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 25px rgba(255, 107, 53, 0.4);
+            position: relative;
+        }
+        
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: #ffffff;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .stat-label {
+            color: #ffffff;
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+            letter-spacing: 0.5px;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+        }
+        
+        .call-controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .call-btn {
+            background: linear-gradient(135deg, #00d4aa 0%, #00b894 100%);
+            color: #ffffff;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            padding: 15px 25px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 8px 25px rgba(0, 212, 170, 0.4);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+        }
+        
+        .call-btn:hover {
+            background: linear-gradient(135deg, #00b894 0%, #00a885 100%);
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 12px 35px rgba(0, 184, 148, 0.6);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+        
+        .call-btn.danger {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            box-shadow: 0 8px 25px rgba(255, 107, 107, 0.4);
+        }
+        
+        .call-btn.danger:hover {
+            background: linear-gradient(135deg, #ee5a6f 0%, #e74c3c 100%);
+            box-shadow: 0 12px 35px rgba(238, 90, 111, 0.6);
+        }
+        
+        .call-form {
+            display: grid;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .form-group label {
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 0.9rem;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+        }
+        
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            padding: 12px;
+            color: #ffffff;
+            font-weight: 600;
+            backdrop-filter: blur(10px);
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #ff6b35;
+            box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.3);
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .active-calls-list {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .call-item {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .call-info {
+            color: #ffffff;
+            font-weight: 600;
+        }
+        
+        .call-status {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        
+        .call-status.connected {
+            background: linear-gradient(135deg, #00d4aa 0%, #00b894 100%);
+            color: #ffffff;
+        }
+        
+        .call-status.initiated {
+            background: linear-gradient(135deg, #ff9f1c 0%, #fdcb6e 100%);
+            color: #ffffff;
+        }
+        
+        .call-status.ended {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #ffffff;
+        }
+        
+        .agents-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .agent-card {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .agent-name {
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+        }
+        
+        .agent-status {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        
+        .agent-status.online {
+            background: linear-gradient(135deg, #00d4aa 0%, #00b894 100%);
+            color: #ffffff;
+        }
+        
+        .agent-status.offline {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            color: #ffffff;
+        }
+        
+        .sim-gateways {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        
+        .gateway-card {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 20px;
+        }
+        
+        .gateway-name {
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+        }
+        
+        .gateway-info {
+            color: #ffffff;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="call-center-header">
+            <h1>📞 SLBot Call Center Dashboard</h1>
+            <p>AI-Powered Virtual Call Center with SIM Gateway Integration</p>
+        </header>
+
+        <!-- Live Statistics -->
+        <div class="live-stats">
+            <div class="stat-card">
+                <div class="stat-number" id="activeCalls">0</div>
+                <div class="stat-label">Active Calls</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="totalCalls">0</div>
+                <div class="stat-label">Total Calls Today</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="availableAgents">0</div>
+                <div class="stat-label">Available Agents</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="queueLength">0</div>
+                <div class="stat-label">Queue Length</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="avgDuration">0:00</div>
+                <div class="stat-label">Avg Duration</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="successRate">0%</div>
+                <div class="stat-label">Success Rate</div>
+            </div>
+        </div>
+
+        <div class="call-center-grid">
+            <!-- Call Control Panel -->
+            <div class="call-center-card">
+                <h3>📞 Call Control</h3>
+                <div class="call-form">
+                    <div class="form-group">
+                        <label for="phoneNumber">Phone Number</label>
+                        <input type="tel" id="phoneNumber" placeholder="+1234567890">
+                    </div>
+                    <div class="form-group">
+                        <label for="agentSelect">AI Agent</label>
+                        <select id="agentSelect">
+                            <option value="agent_sales">Sales Agent</option>
+                            <option value="agent_support">Support Agent</option>
+                            <option value="agent_info">Information Agent</option>
+                            <option value="agent_survey">Survey Agent</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="simGateway">SIM Gateway</label>
+                        <select id="simGateway">
+                            <option value="gateway1">Gateway 1 - AT&T</option>
+                            <option value="gateway2">Gateway 2 - Verizon</option>
+                            <option value="gateway3">Gateway 3 - T-Mobile</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="call-controls">
+                    <button class="call-btn" onclick="initiateCall()">📞 Start Call</button>
+                    <button class="call-btn danger" onclick="endAllCalls()">📴 End All Calls</button>
+                    <button class="call-btn" onclick="startBulkCalling()">📋 Bulk Call</button>
+                    <button class="call-btn" onclick="startRecording()">🎙️ Start Recording</button>
+                </div>
+            </div>
+
+            <!-- Active Calls Monitor -->
+            <div class="call-center-card">
+                <h3>📊 Active Calls</h3>
+                <div class="active-calls-list" id="activeCallsList">
+                    <!-- Active calls will be populated here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- AI Agents Section -->
+        <div class="call-center-card">
+            <h3>🤖 AI Voice Agents</h3>
+            <div class="agents-grid" id="agentsGrid">
+                <div class="agent-card">
+                    <div class="agent-name">Sales Agent</div>
+                    <div class="agent-status online">Online</div>
+                </div>
+                <div class="agent-card">
+                    <div class="agent-name">Support Agent</div>
+                    <div class="agent-status online">Online</div>
+                </div>
+                <div class="agent-card">
+                    <div class="agent-name">Information Agent</div>
+                    <div class="agent-status offline">Offline</div>
+                </div>
+                <div class="agent-card">
+                    <div class="agent-name">Survey Agent</div>
+                    <div class="agent-status online">Online</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SIM Gateways Section -->
+        <div class="call-center-card">
+            <h3>📱 SIM Gateways</h3>
+            <div class="sim-gateways" id="simGateways">
+                <div class="gateway-card">
+                    <div class="gateway-name">Gateway 1 - AT&T</div>
+                    <div class="gateway-info">Status: Active</div>
+                    <div class="gateway-info">SIM Slots: 4/4 Active</div>
+                    <div class="gateway-info">Numbers: +1-555-0100 to +1-555-0103</div>
+                </div>
+                <div class="gateway-card">
+                    <div class="gateway-name">Gateway 2 - Verizon</div>
+                    <div class="gateway-info">Status: Active</div>
+                    <div class="gateway-info">SIM Slots: 3/4 Active</div>
+                    <div class="gateway-info">Numbers: +1-555-0200 to +1-555-0202</div>
+                </div>
+                <div class="gateway-card">
+                    <div class="gateway-name">Gateway 3 - T-Mobile</div>
+                    <div class="gateway-info">Status: Maintenance</div>
+                    <div class="gateway-info">SIM Slots: 0/4 Active</div>
+                    <div class="gateway-info">Numbers: +1-555-0300 to +1-555-0303</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <div style="margin-top: 30px; text-align: center;">
+            <a href="index.html" class="call-btn">🏠 Back to Main App</a>
+            <a href="admin.html" class="call-btn">🛠️ Admin Dashboard</a>
+        </div>
+    </div>
+
+    <script src="call-center.js"></script>
+</body>
+</html>

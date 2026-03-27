@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SLMBot - AI Voice Platform</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Professional SaaS Layout */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f8f9fa;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .main-container {
+            display: grid;
+            grid-template-columns: 60% 40%;
+            height: 100vh;
+            gap: 0;
+        }
+
+        /* LEFT SIDE - SLM VOICE BOT */
+        .slm-bot-section {
+            background: white;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #e1e5e9;
+        }
+
+        .bot-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 24px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .bot-header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .bot-header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .bot-status {
+            margin-top: 16px;
+            padding: 8px 16px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            display: inline-block;
+        }
+
+        .bot-status.idle {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .bot-status.listening {
+            background: rgba(255,71,87,0.8);
+            animation: pulse 1.5s infinite;
+        }
+
+        .bot-status.processing {
+            background: rgba(255,165,2,0.8);
+        }
+
+        .bot-status.speaking {
+            background: rgba(46,213,115,0.8);
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255,71,87,0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(255,71,87,0); }
+            100% { box-shadow: 0 0 0 0 rgba(255,71,87,0); }
+        }
+
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            background: #fafbfc;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            text-align: right;
+        }
+
+        .message.bot {
+            text-align: left;
+        }
+
+        .message-bubble {
+            display: inline-block;
+            max-width: 70%;
+            padding: 14px 18px;
+            border-radius: 20px;
+            word-wrap: break-word;
+            font-size: 14px;
+            line-height: 1.5;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .message.user .message-bubble {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .message.bot .message-bubble {
+            background: white;
+            color: #2c3e50;
+            border: 1px solid #e1e5e9;
+        }
+
+        .message-timestamp {
+            font-size: 11px;
+            color: #8492a6;
+            margin-top: 6px;
+        }
+
+        .bot-controls {
+            padding: 24px;
+            background: white;
+            border-top: 1px solid #e1e5e9;
+        }
+
+        .control-buttons {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .control-btn {
+            padding: 16px 32px;
+            border: none;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .control-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+        }
+
+        .control-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .call-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .end-btn {
+            background: linear-gradient(135deg, #ff4757 0%, #ff6b7a 100%);
+            color: white;
+        }
+
+        .voice-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #e1e5e9;
+            display: inline-block;
+            margin-right: 8px;
+        }
+
+        .voice-indicator.active {
+            background: #ff4757;
+            animation: pulse 1.5s infinite;
+        }
+
+        /* RIGHT SIDE - CALL CENTER */
+        .call-center-section {
+            background: #f8f9fa;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .call-center-header {
+            background: linear-gradient(135deg, #2ed573 0%, #26d0ce 100%);
+            color: white;
+            padding: 24px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .call-center-header h2 {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .call-status {
+            margin-top: 16px;
+            padding: 8px 16px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            display: inline-block;
+        }
+
+        .call-status.idle {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .call-status.active {
+            background: rgba(46,213,115,0.8);
+        }
+
+        .call-controls {
+            padding: 24px;
+            background: white;
+            border-bottom: 1px solid #e1e5e9;
+        }
+
+        .call-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .call-btn-small {
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .call-btn-small:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .call-btn-start {
+            background: linear-gradient(135deg, #2ed573 0%, #26d0ce 100%);
+            color: white;
+        }
+
+        .call-btn-end {
+            background: linear-gradient(135deg, #ff4757 0%, #ff6b7a 100%);
+            color: white;
+        }
+
+        .call-btn-outgoing {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .call-btn-transfer {
+            background: linear-gradient(135deg, #ffa502 0%, #ff6348 100%);
+            color: white;
+        }
+
+        .call-info {
+            background: #f8f9fa;
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+        }
+
+        .call-info-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        .call-info-label {
+            color: #8492a6;
+            font-weight: 500;
+        }
+
+        .call-info-value {
+            color: #2c3e50;
+            font-weight: 600;
+        }
+
+        .call-logs {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+        }
+
+        .call-logs h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 16px;
+        }
+
+        .call-log-item {
+            background: white;
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid #e1e5e9;
+        }
+
+        .call-log-item:hover {
+            background: #f0f8ff;
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .call-log-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .call-log-phone {
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 14px;
+        }
+
+        .call-log-status {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .call-log-status.completed {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .call-log-status.missed {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .call-log-status.active {
+            background: #cce5ff;
+            color: #004085;
+        }
+
+        .call-log-time {
+            font-size: 12px;
+            color: #8492a6;
+        }
+
+        .call-actions {
+            padding: 24px;
+            background: white;
+            border-top: 1px solid #e1e5e9;
+        }
+
+        .action-links {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .action-link {
+            padding: 12px 24px;
+            border-radius: 20px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .action-link.primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .action-link.secondary {
+            background: #f8f9fa;
+            color: #667eea;
+            border: 1px solid #667eea;
+        }
+
+        .action-link:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .main-container {
+                grid-template-columns: 1fr;
+                grid-template-rows: 1fr 1fr;
+            }
+            
+            .slm-bot-section {
+                border-right: none;
+                border-bottom: 1px solid #e1e5e9;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .control-buttons {
+                flex-direction: column;
+            }
+            
+            .call-buttons {
+                grid-template-columns: 1fr;
+            }
+            
+            .message-bubble {
+                max-width: 85%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <!-- LEFT SIDE - SLM VOICE BOT -->
+        <section class="slm-bot-section">
+            <header class="bot-header">
+                <h1>🤖 SLM Voice Bot</h1>
+                <p>AI-Powered Conversational Assistant</p>
+                <div class="bot-status idle" id="botStatus">
+                    <span class="voice-indicator" id="voiceIndicator"></span>
+                    Idle
+                </div>
+            </header>
+
+            <div class="chat-container">
+                <main class="chat-messages" id="chatMessages">
+                    <!-- Messages will be dynamically added here -->
+                </main>
+
+                <footer class="bot-controls">
+                    <div class="control-buttons">
+                        <button 
+                            class="control-btn call-btn" 
+                            id="callBtn"
+                            onclick="startConversation()"
+                        >
+                            📞 Call
+                        </button>
+                        <button 
+                            class="control-btn end-btn" 
+                            id="endBtn"
+                            onclick="endConversation()"
+                            disabled
+                        >
+                            📞 End
+                        </button>
+                    </div>
+                </footer>
+            </div>
+        </section>
+
+        <!-- RIGHT SIDE - CALL CENTER -->
+        <aside class="call-center-section">
+            <header class="call-center-header">
+                <h2>📞 Call Center</h2>
+                <div class="call-status idle" id="callCenterStatus">Idle</div>
+            </header>
+
+            <div class="call-controls">
+                <div class="call-buttons">
+                    <button class="call-btn-small call-btn-start" onclick="startTelephonyCall()">
+                        📞 Start Call
+                    </button>
+                    <button class="call-btn-small call-btn-end" onclick="endTelephonyCall()" style="display: none;" id="telephonyEndBtn">
+                        📞 End Call
+                    </button>
+                    <button class="call-btn-small call-btn-outgoing" onclick="makeOutgoingCall()">
+                        📞 Outgoing
+                    </button>
+                    <button class="call-btn-small call-btn-transfer" onclick="transferCall()">
+                        🔄 Transfer
+                    </button>
+                </div>
+
+                <div class="call-info">
+                    <div class="call-info-item">
+                        <span class="call-info-label">Current Call ID:</span>
+                        <span class="call-info-value" id="currentCallId">None</span>
+                    </div>
+                    <div class="call-info-item">
+                        <span class="call-info-label">Duration:</span>
+                        <span class="call-info-value" id="callDuration">00:00</span>
+                    </div>
+                    <div class="call-info-item">
+                        <span class="call-info-label">Agent:</span>
+                        <span class="call-info-value">SLM Bot</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="call-logs">
+                <h3>📋 Recent Calls</h3>
+                <div id="callLogsList">
+                    <div class="call-log-item">
+                        <div class="call-log-header">
+                            <span class="call-log-phone">+1-234-567-8900</span>
+                            <span class="call-log-status completed">Completed</span>
+                        </div>
+                        <div class="call-log-time">Today, 2:30 PM - 5 min</div>
+                    </div>
+                    <div class="call-log-item">
+                        <div class="call-log-header">
+                            <span class="call-log-phone">+1-345-678-9012</span>
+                            <span class="call-log-status missed">Missed</span>
+                        </div>
+                        <div class="call-log-time">Today, 1:45 PM</div>
+                    </div>
+                    <div class="call-log-item">
+                        <div class="call-log-header">
+                            <span class="call-log-phone">+1-456-789-0123</span>
+                            <span class="call-log-status completed">Completed</span>
+                        </div>
+                        <div class="call-log-time">Today, 12:15 PM - 12 min</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="call-actions">
+                <div class="action-links">
+                    <a href="call-center.html" class="action-link primary">
+                        📊 Full Dashboard
+                    </a>
+                    <a href="admin.html" class="action-link secondary">
+                        🛠️ Admin Panel
+                    </a>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        // Global state management
+        const state = {
+            sessionId: null,
+            userId: null,
+            conversation: [],
+            isRecording: false,
+            isProcessing: false,
+            isSpeaking: false,
+            isActiveSession: false,
+            recognition: null,
+            currentTelephonyCallId: null,
+            telephonyCallStartTime: null,
+            callTimer: null
+        };
+
+        // API configuration
+        const API_BASE = 'http://localhost:8080';
+
+        // Initialize application
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 SLM Voice Platform Loading...');
+            initializeApp();
+        });
+
+        /**
+         * Initialize the application
+         */
+        async function initializeApp() {
+            try {
+                // Generate session ID
+                state.sessionId = generateSessionId();
+                
+                // Check for logged-in user
+                state.userId = await getCurrentUserId();
+                
+                // Initialize speech recognition
+                initializeSpeechRecognition();
+                
+                // Load conversation history
+                await loadConversationHistory();
+                
+                // Load call logs
+                await loadCallLogs();
+                
+                // Test backend connection
+                await testBackendConnection();
+                
+                console.log('✅ SLM Voice Platform Ready');
+                
+            } catch (error) {
+                console.error('❌ Initialization failed:', error);
+                updateBotStatus('error');
+            }
+        }
+
+        /**
+         * Start conversation with SLM bot
+         */
+        async function startConversation() {
+            try {
+                // Request microphone permission
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                stream.getTracks().forEach(track => track.stop());
+                
+                // Update UI
+                state.isActiveSession = true;
+                document.getElementById('callBtn').disabled = true;
+                document.getElementById('endBtn').disabled = false;
+                updateBotStatus('listening');
+                
+                // Start conversation with greeting
+                const greeting = "Hello, welcome to Adsync Marketing. How can I help you today?";
+                addMessage('bot', greeting);
+                
+                // Play greeting via TTS
+                await playTextToSpeech(greeting);
+                
+                // Start listening for user input
+                startVoiceListening();
+                
+                // Save conversation start
+                await saveConversationStart();
+                
+                console.log('✅ Conversation started');
+                
+            } catch (error) {
+                console.error('❌ Failed to start conversation:', error);
+                
+                if (error.name === 'NotAllowedError') {
+                    alert('Microphone permission denied. Please allow microphone access to use voice features.');
+                } else {
+                    alert('Failed to start conversation. Please try again.');
+                }
+                
+                updateBotStatus('idle');
+            }
+        }
+
+        /**
+         * End conversation
+         */
+        async function endConversation() {
+            try {
+                // Stop voice recognition
+                if (state.recognition) {
+                    state.recognition.stop();
+                }
+                
+                // Stop any playing audio
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                }
+                
+                // Update UI
+                state.isActiveSession = false;
+                document.getElementById('callBtn').disabled = false;
+                document.getElementById('endBtn').disabled = true;
+                updateBotStatus('idle');
+                
+                // Add goodbye message
+                const goodbye = "Thank you for calling Adsync Marketing. Have a great day!";
+                addMessage('bot', goodbye);
+                await playTextToSpeech(goodbye);
+                
+                // Save conversation to MongoDB
+                await saveConversationToMongoDB();
+                
+                console.log('✅ Conversation ended');
+                
+            } catch (error) {
+                console.error('❌ Failed to end conversation:', error);
+            }
+        }
+
+        /**
+         * Initialize speech recognition
+         */
+        function initializeSpeechRecognition() {
+            if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                console.log('❌ Speech recognition not supported');
+                return;
+            }
+
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            state.recognition = new SpeechRecognition();
+            
+            state.recognition.continuous = false;
+            state.recognition.interimResults = false;
+            state.recognition.lang = 'en-US';
+
+            state.recognition.onstart = () => {
+                console.log('🎤 Started listening');
+                state.isRecording = true;
+                updateBotStatus('listening');
+            };
+
+            state.recognition.onresult = async (event) => {
+                const transcript = event.results[0][0].transcript;
+                console.log('🗣️ User said:', transcript);
+                
+                // Add user message
+                addMessage('user', transcript);
+                
+                // Process with SLM
+                await processUserMessage(transcript);
+            };
+
+            state.recognition.onerror = (event) => {
+                console.error('❌ Speech recognition error:', event.error);
+                state.isRecording = false;
+                updateBotStatus('idle');
+                
+                if (event.error === 'no-speech') {
+                    // Restart listening after a short delay
+                    setTimeout(() => {
+                        if (state.isActiveSession) {
+                            startVoiceListening();
+                        }
+                    }, 1000);
+                }
+            };
+
+            state.recognition.onend = () => {
+                console.log('🎤 Stopped listening');
+                state.isRecording = false;
+                
+                // Restart listening if session is active
+                if (state.isActiveSession && !state.isProcessing) {
+                    setTimeout(() => {
+                        startVoiceListening();
+                    }, 500);
+                }
+            };
+        }
+
+        /**
+         * Start voice listening
+         */
+        function startVoiceListening() {
+            if (state.recognition && !state.isRecording && state.isActiveSession) {
+                try {
+                    state.recognition.start();
+                } catch (error) {
+                    console.error('❌ Failed to start recognition:', error);
+                }
+            }
+        }
+
+        /**
+         * Process user message with SLM
+         */
+        async function processUserMessage(message) {
+            if (state.isProcessing) return;
+            
+            state.isProcessing = true;
+            updateBotStatus('processing');
+            
+            try {
+                // Send to SLM backend
+                const response = await fetch(`${API_BASE}/api/chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        message: message,
+                        sessionId: state.sessionId,
+                        userId: state.userId
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                const botResponse = data.response || 'I understand your message and I\'m processing it.';
+                
+                // Add bot response to chat
+                addMessage('bot', botResponse);
+                
+                // Play response via TTS
+                await playTextToSpeech(botResponse);
+                
+                // Update processing state
+                state.isProcessing = false;
+                updateBotStatus('listening');
+                
+            } catch (error) {
+                console.error('❌ Failed to process message:', error);
+                
+                // Add error response
+                const errorResponse = 'I apologize, but I encountered an error processing your request. Please try again.';
+                addMessage('bot', errorResponse);
+                await playTextToSpeech(errorResponse);
+                
+                state.isProcessing = false;
+                updateBotStatus('listening');
+            }
+        }
+
+        /**
+         * Play text to speech
+         */
+        async function playTextToSpeech(text) {
+            if (!('speechSynthesis' in window)) {
+                console.log('❌ Speech synthesis not supported');
+                return;
+            }
+
+            return new Promise((resolve, reject) => {
+                try {
+                    // Cancel any ongoing speech
+                    window.speechSynthesis.cancel();
+                    
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    utterance.rate = 0.9;
+                    utterance.pitch = 1.0;
+                    utterance.volume = 1.0;
+                    
+                    utterance.onstart = () => {
+                        console.log('🔊 Started speaking');
+                        updateBotStatus('speaking');
+                    };
+                    
+                    utterance.onend = () => {
+                        console.log('🔊 Finished speaking');
+                        updateBotStatus('listening');
+                        resolve();
+                    };
+                    
+                    utterance.onerror = (error) => {
+                        console.error('❌ Speech synthesis error:', error);
+                        updateBotStatus('listening');
+                        reject(error);
+                    };
+                    
+                    window.speechSynthesis.speak(utterance);
+                    
+                } catch (error) {
+                    console.error('❌ TTS error:', error);
+                    reject(error);
+                }
+            });
+        }
+
+        /**
+         * Add message to chat
+         */
+        function addMessage(role, text) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role}`;
+            
+            const timestamp = new Date().toLocaleTimeString();
+            
+            messageDiv.innerHTML = `
+                <div class="message-bubble">${escapeHtml(text)}</div>
+                <div class="message-timestamp">${timestamp}</div>
+            `;
+            
+            chatMessages.appendChild(messageDiv);
+            
+            // Auto-scroll to latest message
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            // Add to conversation array
+            state.conversation.push({
+                role: role,
+                message: text,
+                timestamp: new Date().toISOString()
+            });
+        }
+
+        /**
+         * Update bot status
+         */
+        function updateBotStatus(status) {
+            const statusElement = document.getElementById('botStatus');
+            const voiceIndicator = document.getElementById('voiceIndicator');
+            
+            // Remove all status classes
+            statusElement.className = 'bot-status';
+            voiceIndicator.className = 'voice-indicator';
+            
+            // Add new status class
+            switch (status) {
+                case 'idle':
+                    statusElement.classList.add('idle');
+                    statusElement.innerHTML = '<span class="voice-indicator"></span>Idle';
+                    break;
+                case 'listening':
+                    statusElement.classList.add('listening');
+                    statusElement.innerHTML = '<span class="voice-indicator active"></span>Listening';
+                    break;
+                case 'processing':
+                    statusElement.classList.add('processing');
+                    statusElement.innerHTML = '<span class="voice-indicator"></span>Processing';
+                    break;
+                case 'speaking':
+                    statusElement.classList.add('speaking');
+                    statusElement.innerHTML = '<span class="voice-indicator"></span>Speaking';
+                    break;
+                case 'error':
+                    statusElement.classList.add('error');
+                    statusElement.innerHTML = '<span class="voice-indicator"></span>Error';
+                    break;
+            }
+        }
+
+        /**
+         * Save conversation start to MongoDB
+         */
+        async function saveConversationStart() {
+            try {
+                await fetch(`${API_BASE}/api/conversation/start`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        sessionId: state.sessionId,
+                        userId: state.userId,
+                        startTime: new Date().toISOString()
+                    })
+                });
+            } catch (error) {
+                console.error('❌ Failed to save conversation start:', error);
+            }
+        }
+
+        /**
+         * Save complete conversation to MongoDB
+         */
+        async function saveConversationToMongoDB() {
+            try {
+                const response = await fetch(`${API_BASE}/api/conversation/save`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        sessionId: state.sessionId,
+                        userId: state.userId,
+                        conversation: state.conversation,
+                        endTime: new Date().toISOString()
+                    })
+                });
+
+                if (response.ok) {
+                    console.log('✅ Conversation saved to MongoDB');
+                }
+            } catch (error) {
+                console.error('❌ Failed to save conversation:', error);
+            }
+        }
+
+        /**
+         * Load conversation history
+         */
+        async function loadConversationHistory() {
+            try {
+                const response = await fetch(`${API_BASE}/api/conversation/history?userId=${state.userId}&limit=10`);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    // Display recent conversations if needed
+                    console.log('📋 Loaded conversation history');
+                }
+            } catch (error) {
+                console.error('❌ Failed to load conversation history:', error);
+            }
+        }
+
+        // Call Center Functions (Preserve Existing Logic)
+        async function startTelephonyCall() {
+            try {
+                const response = await fetch(`${API_BASE}/api/calls/start`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({})
+                });
+
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+                const data = await response.json();
+                state.currentTelephonyCallId = data.call_id;
+                state.telephonyCallStartTime = new Date();
+
+                // Update UI
+                document.getElementById('currentCallId').textContent = data.call_id;
+                document.getElementById('callCenterStatus').textContent = 'Active';
+                document.getElementById('callCenterStatus').className = 'call-status active';
+                document.getElementById('telephonyEndBtn').style.display = 'block';
+
+                startTelephonyTimer();
+                console.log('✅ Telephony call started:', data.call_id);
+
+            } catch (error) {
+                console.error('❌ Failed to start telephony call:', error);
+            }
+        }
+
+        async function endTelephonyCall() {
+            if (!state.currentTelephonyCallId) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/api/calls/${state.currentTelephonyCallId}/end`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+                // Update UI
+                document.getElementById('currentCallId').textContent = 'None';
+                document.getElementById('callDuration').textContent = '00:00';
+                document.getElementById('callCenterStatus').textContent = 'Idle';
+                document.getElementById('callCenterStatus').className = 'call-status idle';
+                document.getElementById('telephonyEndBtn').style.display = 'none';
+
+                stopTelephonyTimer();
+                state.currentTelephonyCallId = null;
+                state.telephonyCallStartTime = null;
+
+                console.log('✅ Telephony call ended');
+
+            } catch (error) {
+                console.error('❌ Failed to end telephony call:', error);
+            }
+        }
+
+        function makeOutgoingCall() {
+            window.location.href = 'call-center.html';
+        }
+
+        function transferCall() {
+            if (!state.currentTelephonyCallId) {
+                alert('No active call to transfer.');
+                return;
+            }
+            alert('Call transfer initiated. Connecting to next available agent...');
+        }
+
+        function startTelephonyTimer() {
+            state.callTimer = setInterval(() => {
+                if (state.telephonyCallStartTime) {
+                    const duration = Math.floor((new Date() - state.telephonyCallStartTime) / 1000);
+                    const minutes = Math.floor(duration / 60);
+                    const seconds = duration % 60;
+                    document.getElementById('callDuration').textContent = 
+                        `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                }
+            }, 1000);
+        }
+
+        function stopTelephonyTimer() {
+            if (state.callTimer) {
+                clearInterval(state.callTimer);
+                state.callTimer = null;
+            }
+        }
+
+        async function loadCallLogs() {
+            try {
+                const response = await fetch(`${API_BASE}/api/calls/logs`);
+                if (response.ok) {
+                    const logs = await response.json();
+                    console.log('📋 Loaded call logs');
+                }
+            } catch (error) {
+                console.error('❌ Failed to load call logs:', error);
+            }
+        }
+
+        async function testBackendConnection() {
+            try {
+                const response = await fetch(`${API_BASE}/api/health`);
+                if (response.ok) {
+                    console.log('✅ Backend connected');
+                }
+            } catch (error) {
+                console.error('❌ Backend connection failed:', error);
+            }
+        }
+
+        // Utility Functions
+        function generateSessionId() {
+            return 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        }
+
+        async function getCurrentUserId() {
+            // Check for logged-in user (implement based on your auth system)
+            return localStorage.getItem('userId') || 'anonymous_' + Date.now();
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

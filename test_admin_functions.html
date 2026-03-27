@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Admin Functions</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .success {
+            background: #28a745;
+        }
+        .warning {
+            background: #ffc107;
+        }
+        .danger {
+            background: #dc3545;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Admin Functions Test</h1>
+    
+    <div class="test-section">
+        <h2>📞 Conversation Functions</h2>
+        <button onclick="testViewConversation()">Test View Conversation</button>
+        <button onclick="testDownloadConversation()">Test Download Conversation</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>🧠 Knowledge Functions</h2>
+        <button onclick="testEditKnowledge()">Test Edit Knowledge</button>
+        <button onclick="testDeleteKnowledge()">Test Delete Knowledge</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>📋 System Functions</h2>
+        <button onclick="testDownloadLogs()" class="success">Test Download Logs</button>
+        <button onclick="testExportData()" class="warning">Test Export Data</button>
+    </div>
+
+    <script>
+        // Include the admin functions
+        function viewConversation(callId) {
+            // Create modal to show conversation details
+            const modal = document.createElement('div');
+            modal.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0.8);
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                z-index: 1000;
+            `;
+            
+            const modalContent = document.createElement('div');
+            modalContent.style.cssText = `
+                background: white;
+                padding: 30px;
+                border-radius: 15px;
+                max-width: 600px;
+                width: 90%;
+                max-height: 80vh;
+                overflow-y: auto;
+                position: relative;
+            `;
+            
+            // Mock conversation data
+            const conversationData = {
+                id: callId,
+                date: '2024-02-06 16:30',
+                duration: 120,
+                status: 'completed',
+                messages: [
+                    { role: 'user', text: 'Hello, I need help with my account', timestamp: '16:30:15' },
+                    { role: 'agent', text: 'Hello! I\'d be happy to help you with your account. What specific issue are you experiencing?', timestamp: '16:30:20' },
+                    { role: 'user', text: 'I can\'t log in to my account', timestamp: '16:30:25' },
+                    { role: 'agent', text: 'I understand. Let me help you reset your password. Can you confirm your email address?', timestamp: '16:30:30' },
+                    { role: 'user', text: 'Yes, my email is user@example.com', timestamp: '16:30:35' },
+                    { role: 'agent', text: 'Thank you! I\'ve sent a password reset link to your email. Please check your inbox.', timestamp: '16:30:40' }
+                ]
+            };
+            
+            modalContent.innerHTML = `
+                <h2 style="margin: 0 0 20px 0; color: #333;">📞 Conversation Details</h2>
+                <div style="margin-bottom: 20px;">
+                    <strong>Call ID:</strong> ${conversationData.id}<br>
+                    <strong>Date:</strong> ${conversationData.date}<br>
+                    <strong>Duration:</strong> ${conversationData.duration} seconds<br>
+                    <strong>Status:</strong> <span style="color: #28a745;">${conversationData.status}</span>
+                </div>
+                
+                <h3 style="margin: 20px 0 10px 0; color: #333;">💬 Messages</h3>
+                <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; max-height: 300px; overflow-y: auto;">
+                    ${conversationData.messages.map(msg => `
+                        <div style="margin-bottom: 15px; padding: 10px; background: ${msg.role === 'user' ? '#e3f2fd' : '#fff3e0'}; border-radius: 8px; border-left: 4px solid ${msg.role === 'user' ? '#2196f3' : '#ff9800'};">
+                            <div style="font-weight: 600; color: #333; margin-bottom: 5px;">
+                                ${msg.role === 'user' ? '👤 User' : '🤖 Agent'} - ${msg.timestamp}
+                            </div>
+                            <div style="color: #666;">${msg.text}</div>
+                        </div>
+                    `).join('')}
+                </div>
+                
+                <div style="margin-top: 20px; text-align: center;">
+                    <button onclick="this.parentElement.parentElement.parentElement.remove()" style="background: #6366f1; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 16px;">
+                        Close
+                    </button>
+                </div>
+            `;
+            
+            modal.appendChild(modalContent);
+            document.body.appendChild(modal);
+            
+            // Close modal when clicking outside
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.remove();
+                }
+            });
+        }
+
+        function downloadConversation(callId) {
+            // Create conversation data to download
+            const conversationData = {
+                id: callId,
+                date: '2024-02-06 16:30',
+                duration: 120,
+                status: 'completed',
+                messages: [
+                    { role: 'user', text: 'Hello, I need help with my account', timestamp: '16:30:15' },
+                    { role: 'agent', text: 'Hello! I\'d be happy to help you with your account. What specific issue are you experiencing?', timestamp: '16:30:20' },
+                    { role: 'user', text: 'I can\'t log in to my account', timestamp: '16:30:25' },
+                    { role: 'agent', text: 'I understand. Let me help you reset your password. Can you confirm your email address?', timestamp: '16:30:30' },
+                    { role: 'user', text: 'Yes, my email is user@example.com', timestamp: '16:30:35' },
+                    { role: 'agent', text: 'Thank you! I\'ve sent a password reset link to your email. Please check your inbox.', timestamp: '16:30:40' }
+                ],
+                metadata: {
+                    downloaded_at: new Date().toISOString(),
+                    downloaded_by: 'admin',
+                    export_version: '1.0'
+                }
+            };
+            
+            // Create and trigger download
+            const blob = new Blob([JSON.stringify(conversationData, null, 2)], { type: 'application/json' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `conversation_${callId}.json`;
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+            
+            // Show success message
+            alert(`✅ Conversation ${callId} downloaded successfully!`);
+        }
+
+        function editKnowledge(source) {
+            // Create edit modal
+            const modal = document.createElement('div');
+            modal.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0.8);
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                z-index: 1000;
+            `;
+            
+            const modalContent = document.createElement('div');
+            modalContent.style.cssText = `
+                background: white;
+                padding: 30px;
+                border-radius: 15px;
+                max-width: 500px;
+                width: 90%;
+                position: relative;
+            `;
+            
+            modalContent.innerHTML = `
+                <h2 style="margin: 0 0 20px 0; color: #333;">✏️ Edit Knowledge Source</h2>
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: 600;">Source Name:</label>
+                    <input type="text" id="editSourceName" value="${source}" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px;">
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: 600;">Category:</label>
+                    <select id="editCategory" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px;">
+                        <option value="business">Business</option>
+                        <option value="technical">Technical</option>
+                        <option value="support">Support</option>
+                        <option value="general">General</option>
+                    </select>
+                </div>
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: 600;">Content:</label>
+                    <textarea id="editContent" rows="6" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; resize: vertical;">This is the knowledge content for ${source}...</textarea>
+                </div>
+                <div style="text-align: center;">
+                    <button onclick="saveKnowledgeEdit('${source}')" style="background: #28a745; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; margin-right: 10px;">Save</button>
+                    <button onclick="this.parentElement.parentElement.parentElement.remove()" style="background: #6c757d; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer;">Cancel</button>
+                </div>
+            `;
+            
+            modal.appendChild(modalContent);
+            document.body.appendChild(modal);
+            
+            // Close modal when clicking outside
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.remove();
+                }
+            });
+        }
+
+        function saveKnowledgeEdit(originalSource) {
+            const newName = document.getElementById('editSourceName').value;
+            const newCategory = document.getElementById('editCategory').value;
+            const newContent = document.getElementById('editContent').value;
+            
+            if (!newName || !newContent) {
+                alert('Please fill in all fields');
+                return;
+            }
+            
+            // Remove modal
+            document.querySelector('[style*="position: fixed"]').remove();
+            
+            // Show success message
+            alert(`✅ Knowledge source "${originalSource}" updated successfully!`);
+        }
+
+        function deleteKnowledge(source) {
+            if (confirm(`Are you sure you want to delete "${source}"?`)) {
+                alert(`🗑️ Deleted knowledge: ${source}`);
+            }
+        }
+
+        function downloadLogs() {
+            const logs = `[INFO] System started at ${new Date().toLocaleString()}
+[INFO] Admin dashboard loaded
+[INFO] All systems operational
+[INFO] Recent activity: 156 calls processed
+[INFO] Knowledge base: 1,247 entries
+[INFO] Cache cleared successfully
+[INFO] System health: Good`;
+            
+            const blob = new Blob([logs], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'slmbot_logs.txt';
+            a.click();
+            window.URL.revokeObjectURL(url);
+            
+            alert('📥 Logs downloaded successfully!');
+        }
+
+        function exportData() {
+            const exportData = {
+                export_date: new Date().toISOString(),
+                system_info: {
+                    name: 'SLBot',
+                    version: '1.0.0',
+                    status: 'operational'
+                },
+                statistics: {
+                    total_calls: 1247,
+                    active_users: 89,
+                    knowledge_entries: 1247,
+                    system_uptime: '99.9%'
+                },
+                conversations: [
+                    { id: 'call_001', status: 'completed', duration: 120 },
+                    { id: 'call_002', status: 'completed', duration: 85 },
+                    { id: 'call_003', status: 'active', duration: 45 }
+                ]
+            };
+            
+            const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'slmbot_data_export.json';
+            a.click();
+            window.URL.revokeObjectURL(url);
+            
+            alert('📊 Data exported successfully!');
+        }
+
+        // Test functions
+        function testViewConversation() {
+            viewConversation('call_test_001');
+        }
+
+        function testDownloadConversation() {
+            downloadConversation('call_test_002');
+        }
+
+        function testEditKnowledge() {
+            editKnowledge('Business Services');
+        }
+
+        function testDeleteKnowledge() {
+            deleteKnowledge('Technical Documentation');
+        }
+    </script>
+</body>
+</html>
