@@ -728,8 +728,8 @@
             const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
             state.recognition = new SpeechRecognition();
             
-            state.recognition.continuous = false;
-            state.recognition.interimResults = false;
+            state.recognition.continuous = true;
+            state.recognition.interimResults = true;
             state.recognition.lang = 'en-US';
 
             state.recognition.onstart = () => {
@@ -739,14 +739,33 @@
             };
 
             state.recognition.onresult = async (event) => {
-                const transcript = event.results[0][0].transcript;
-                console.log('🗣️ User said:', transcript);
+                console.log('🎤 Speech recognition result:', event);
                 
-                // Add user message
-                addMessage('user', transcript);
-                
-                // Process with SLM
-                await processUserMessage(transcript);
+                // Process all results
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const result = event.results[i];
+                    if (result.isFinal) {
+                        const transcript = result[0].transcript;
+                        console.log('🗣️ Final transcript:', transcript);
+                        
+                        // Add user message
+                        addMessage('user', transcript);
+                        
+                        // Stop recognition temporarily
+                        state.isRecording = false;
+                        updateBotStatus('processing');
+                        
+                        // Process with SLM
+                        await processUserMessage(transcript);
+                        
+                        // Restart listening after processing
+                        setTimeout(() => {
+                            if (state.isActiveSession) {
+                                startVoiceListening();
+                            }
+                        }, 1000);
+                    }
+                }
             };
 
             state.recognition.onerror = (event) => {
@@ -781,12 +800,36 @@
          * Start voice listening
          */
         function startVoiceListening() {
+            console.log('🎤 Starting voice listening...', {
+                recognition: !!state.recognition,
+                isRecording: state.isRecording,
+                isActiveSession: state.isActiveSession
+            });
+            
             if (state.recognition && !state.isRecording && state.isActiveSession) {
                 try {
+                    state.isRecording = true;
+                    updateBotStatus('listening');
                     state.recognition.start();
+                    console.log('✅ Voice listening started successfully');
                 } catch (error) {
                     console.error('❌ Failed to start recognition:', error);
+                    state.isRecording = false;
+                    updateBotStatus('idle');
+                    
+                    // Try to restart after delay
+                    setTimeout(() => {
+                        if (state.isActiveSession) {
+                            startVoiceListening();
+                        }
+                    }, 1000);
                 }
+            } else {
+                console.log('⚠️ Cannot start listening:', {
+                    hasRecognition: !!state.recognition,
+                    isRecording: state.isRecording,
+                    isActiveSession: state.isActiveSession
+                });
             }
         }
 
@@ -801,13 +844,13 @@
             
             try {
                 // Send to SLM backend
-                const response = await fetch(`${API_BASE}/api/chat`, {
+                const response = await fetch(`${API_BASE}/chat`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify({
-                        message: message,
+                        text: message,
                         sessionId: state.sessionId,
                         userId: state.userId
                     })
@@ -828,6 +871,7 @@
                 
                 // Update processing state
                 state.isProcessing = false;
+                state.isRecording = false;
                 updateBotStatus('listening');
                 
             } catch (error) {

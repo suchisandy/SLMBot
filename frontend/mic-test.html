@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Microphone Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        button { padding: 10px 20px; margin: 10px; font-size: 16px; }
+        #status { padding: 10px; margin: 10px 0; border-radius: 5px; }
+        .listening { background: #e8f5e8; color: #2e7d32; }
+        .error { background: #ffebee; color: #c62828; }
+        .idle { background: #f5f5f5; color: #666; }
+        #log { background: #f0f0f0; padding: 10px; height: 300px; overflow-y: scroll; }
+    </style>
+</head>
+<body>
+    <h1>🎤 Microphone Test</h1>
+    
+    <button onclick="toggleListening()" id="micBtn">🎤 Start Listening</button>
+    <button onclick="clearLog()">Clear Log</button>
+    
+    <div id="status" class="idle">Status: Idle</div>
+    
+    <h3>Console Log:</h3>
+    <div id="log"></div>
+
+    <script>
+        let recognition = null;
+        let isListening = false;
+
+        function log(message, isError = false) {
+            const logDiv = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            const color = isError ? 'color: red' : 'color: black';
+            logDiv.innerHTML += `<div style="${color}">[${timestamp}] ${message}</div>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        function updateStatus(text, className) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = `Status: ${text}`;
+            statusDiv.className = className;
+        }
+
+        function toggleListening() {
+            if (isListening) {
+                stopListening();
+            } else {
+                startListening();
+            }
+        }
+
+        function startListening() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            
+            if (!SpeechRecognition) {
+                log('❌ Speech recognition not supported in this browser', true);
+                updateStatus('Not Supported', 'error');
+                return;
+            }
+
+            try {
+                recognition = new SpeechRecognition();
+                recognition.continuous = true;
+                recognition.interimResults = true;
+                recognition.lang = 'en-US';
+
+                recognition.onstart = () => {
+                    isListening = true;
+                    document.getElementById('micBtn').textContent = '🔇 Stop Listening';
+                    updateStatus('Listening...', 'listening');
+                    log('🎤 Started listening');
+                };
+
+                recognition.onresult = (event) => {
+                    if (event.results.length > 0 && event.results[event.results.length - 1].isFinal) {
+                        const transcript = event.results[event.results.length - 1][0].transcript;
+                        log(`🗣️ You said: "${transcript}"`);
+                        
+                        // Test API call
+                        testAPI(transcript);
+                    }
+                };
+
+                recognition.onerror = (event) => {
+                    log(`❌ Speech recognition error: ${event.error}`, true);
+                    updateStatus('Error', 'error');
+                    isListening = false;
+                    document.getElementById('micBtn').textContent = '🎤 Start Listening';
+                };
+
+                recognition.onend = () => {
+                    log('🎤 Stopped listening');
+                    isListening = false;
+                    document.getElementById('micBtn').textContent = '🎤 Start Listening';
+                    updateStatus('Idle', 'idle');
+                    
+                    // Restart listening if needed
+                    setTimeout(() => {
+                        if (confirm('Start listening again?')) {
+                            startListening();
+                        }
+                    }, 1000);
+                };
+
+                recognition.start();
+                log('✅ Microphone initialized successfully');
+
+            } catch (error) {
+                log(`❌ Failed to start recognition: ${error.message}`, true);
+                updateStatus('Error', 'error');
+            }
+        }
+
+        function stopListening() {
+            if (recognition) {
+                recognition.stop();
+                isListening = false;
+                document.getElementById('micBtn').textContent = '🎤 Start Listening';
+                updateStatus('Idle', 'idle');
+                log('🔇 Stopped listening manually');
+            }
+        }
+
+        async function testAPI(message) {
+            try {
+                log(`🔄 Testing API with: "${message}"`);
+                
+                const response = await fetch('http://localhost:8080/api/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        text: message
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                log(`🤖 Bot response: "${data.response.substring(0, 100)}..."`);
+                
+                // Test speech synthesis
+                if ('speechSynthesis' in window) {
+                    const utterance = new SpeechSynthesisUtterance(data.response);
+                    utterance.rate = 0.9;
+                    window.speechSynthesis.speak(utterance);
+                    log('🔊 Speaking response');
+                } else {
+                    log('❌ Speech synthesis not supported', true);
+                }
+
+            } catch (error) {
+                log(`❌ API error: ${error.message}`, true);
+            }
+        }
+
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+
+        // Check browser support on load
+        window.onload = function() {
+            log('🚀 Microphone test loaded');
+            log(`📱 Browser: ${navigator.userAgent}`);
+            log(`🎤 Speech Recognition: ${!!(window.SpeechRecognition || window.webkitSpeechRecognition) ? '✅ Supported' : '❌ Not Supported'}`);
+            log(`🔊 Speech Synthesis: ${!!window.speechSynthesis ? '✅ Supported' : '❌ Not Supported'}`);
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Voice Debug Console</title>
+    <style>
+        body { font-family: monospace; background: #1a1a1a; color: #fff; padding: 20px; }
+        .log { background: #0d1117; padding: 15px; border-radius: 5px; height: 500px; overflow-y: scroll; }
+        .error { color: #ff6b6b; }
+        .success { color: #4ecdc4; }
+        .info { color: #74c0fc; }
+        button { background: #007bff; color: white; border: none; padding: 10px 20px; margin: 5px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .status { padding: 10px; margin: 10px 0; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <h1>🔍 Voice Recognition Debug Console</h1>
+    
+    <div class="status" id="status">Initializing...</div>
+    
+    <button onclick="testAll()">🧪 Run All Tests</button>
+    <button onclick="clearLog()">🗑️ Clear Log</button>
+    
+    <div class="log" id="log"></div>
+
+    <script>
+        let log = function(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            const className = type === 'error' ? 'error' : type === 'success' ? 'success' : 'info';
+            logDiv.innerHTML += `<div class="${className}">[${timestamp}] ${message}</div>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+        };
+
+        let updateStatus = function(text, type = 'info') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = text;
+            statusDiv.className = `status ${type}`;
+        };
+
+        async function testAll() {
+            log('🚀 Starting comprehensive voice test...', 'info');
+            
+            // Test 1: Browser support
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const hasSpeechRecognition = !!SpeechRecognition;
+            log(`Speech Recognition Support: ${hasSpeechRecognition ? '✅ YES' : '❌ NO'}`, hasSpeechRecognition ? 'success' : 'error');
+            
+            const hasSpeechSynthesis = 'speechSynthesis' in window;
+            log(`Speech Synthesis Support: ${hasSpeechSynthesis ? '✅ YES' : '❌ NO'}`, hasSpeechSynthesis ? 'success' : 'error');
+            
+            // Test 2: Microphone permission
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                log(`Microphone Permission: ✅ GRANTED`, 'success');
+                stream.getTracks().forEach(track => track.stop());
+            } catch (error) {
+                log(`Microphone Permission: ❌ DENIED - ${error.message}`, 'error');
+                return;
+            }
+            
+            // Test 3: Speech Recognition initialization
+            if (hasSpeechRecognition) {
+                try {
+                    const recognition = new SpeechRecognition();
+                    recognition.continuous = true;
+                    recognition.interimResults = true;
+                    recognition.lang = 'en-US';
+                    log(`Speech Recognition: ✅ INITIALIZED`, 'success');
+                    
+                    // Test 4: Speech recognition events
+                    let testStarted = false;
+                    let testResults = 0;
+                    
+                    recognition.onstart = () => {
+                        log('Speech Event: ✅ ONSTART triggered', 'success');
+                        testStarted = true;
+                    };
+                    
+                    recognition.onresult = (event) => {
+                        log(`Speech Event: ✅ ONRESULT - Results: ${event.results.length}, Final: ${event.results[event.results.length-1]?.isFinal}`, 'success');
+                        testResults++;
+                    };
+                    
+                    recognition.onerror = (event) => {
+                        log(`Speech Event: ❌ ONERROR - ${event.error}`, 'error');
+                    };
+                    
+                    recognition.onend = () => {
+                        log(`Speech Event: ✅ ONEND - Test complete. Results received: ${testResults}`, 'success');
+                    };
+                    
+                    // Start test
+                    recognition.start();
+                    
+                    // Stop after 5 seconds
+                    setTimeout(() => {
+                        if (recognition) {
+                            recognition.stop();
+                        }
+                    }, 5000);
+                    
+                } catch (error) {
+                    log(`Speech Recognition: ❌ INITIALIZATION FAILED - ${error.message}`, 'error');
+                }
+            }
+            
+            // Test 5: API connection
+            try {
+                log('Testing API connection...', 'info');
+                const response = await fetch('http://localhost:8080/api/health');
+                if (response.ok) {
+                    log(`API Connection: ✅ SUCCESS - Status: ${response.status}`, 'success');
+                } else {
+                    log(`API Connection: ❌ FAILED - Status: ${response.status}`, 'error');
+                }
+            } catch (error) {
+                log(`API Connection: ❌ FAILED - ${error.message}`, 'error');
+            }
+            
+            // Test 6: Full API call
+            try {
+                log('Testing full API call...', 'info');
+                const chatResponse = await fetch('http://localhost:8080/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: 'Hello from debug test' })
+                });
+                
+                if (chatResponse.ok) {
+                    const data = await chatResponse.json();
+                    log(`Full API Call: ✅ SUCCESS - Response: ${data.response.substring(0, 50)}...`, 'success');
+                } else {
+                    log(`Full API Call: ❌ FAILED - Status: ${chatResponse.status}`, 'error');
+                }
+            } catch (error) {
+                log(`Full API Call: ❌ FAILED - ${error.message}`, 'error');
+            }
+            
+            log('🎉 All tests completed!', 'success');
+        }
+
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+
+        // Auto-run on load
+        window.addEventListener('load', () => {
+            log('🔧 Debug console loaded', 'info');
+            updateStatus('Ready - Click "Run All Tests"');
+        });
+    </script>
+</body>
+</html>

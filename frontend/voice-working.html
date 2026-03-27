@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SLMBot - Simple Voice Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            max-width: 600px;
+            width: 90%;
+            padding: 30px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .status-bar {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .status {
+            font-weight: bold;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+        .status.ready { background: #e8f5e8; color: #2e7d32; }
+        .status.listening { background: #fff3cd; color: #856404; }
+        .status.processing { background: #cce5ff; color: #004085; }
+        .status.error { background: #f8d7da; color: #721c24; }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .chat-container {
+            height: 400px;
+            border: 2px solid #e9ecef;
+            border-radius: 15px;
+            overflow-y: auto;
+            padding: 20px;
+            margin-bottom: 20px;
+            background: #f8f9fa;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            word-wrap: break-word;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .message.bot .message-content {
+            background: white;
+            color: #333;
+            border: 1px solid #e9ecef;
+        }
+
+        .message-avatar {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            font-size: 14px;
+        }
+
+        .message.user .message-avatar {
+            background: #667eea;
+        }
+
+        .message.bot .message-avatar {
+            background: #28a745;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .text-input {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 25px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+
+        .text-input:focus {
+            border-color: #667eea;
+        }
+
+        .voice-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-left: 8px;
+        }
+
+        .voice-active {
+            background: #28a745;
+            animation: pulse 1.5s infinite;
+        }
+
+        .voice-inactive {
+            background: #6c757d;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.3; }
+            100% { opacity: 1; }
+        }
+
+        .debug-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            font-size: 12px;
+            color: #6c757d;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 SLMBot Voice Assistant</h1>
+            <p style="color: #666;">Your AI-powered conversation partner</p>
+        </div>
+
+        <div class="status-bar">
+            <span>Status:</span>
+            <span id="status" class="status ready">Ready</span>
+            <span class="voice-indicator voice-inactive" id="voiceIndicator"></span>
+        </div>
+
+        <div class="controls">
+            <button id="startBtn" class="btn btn-primary" onclick="startConversation()">
+                <span>🎤</span>
+                <span>Start Conversation</span>
+            </button>
+            <button id="stopBtn" class="btn btn-danger" onclick="stopConversation()" disabled>
+                <span>🔇</span>
+                <span>Stop</span>
+            </button>
+            <button id="testBtn" class="btn btn-secondary" onclick="testMicrophone()">
+                <span>🎙️</span>
+                <span>Test Mic</span>
+            </button>
+        </div>
+
+        <div class="chat-container" id="chatContainer">
+            <div class="message bot">
+                <div class="message-avatar">🤖</div>
+                <div class="message-content">
+                    Hello! I'm SLMBot, your AI assistant. Click "Start Conversation" to begin, or "Test Mic" to test your microphone.
+                </div>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <input type="text" id="textInput" class="text-input" placeholder="Type your message here..." onkeypress="handleKeyPress(event)">
+            <button id="sendBtn" class="btn btn-primary" onclick="sendMessage()">
+                <span>📤</span>
+                <span>Send</span>
+            </button>
+        </div>
+
+        <div class="debug-info" id="debugInfo">
+            <strong>Debug Info:</strong><br>
+            Browser: <span id="browserInfo">Loading...</span><br>
+            Speech Recognition: <span id="speechSupport">Checking...</span><br>
+            Microphone: <span id="micStatus">Not tested</span><br>
+            API Connection: <span id="apiStatus">Not tested</span>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        const API_BASE = 'http://localhost:8080';
+        
+        // State management
+        let conversationActive = false;
+        let recognition = null;
+        let isListening = false;
+
+        // DOM elements
+        const elements = {
+            status: document.getElementById('status'),
+            voiceIndicator: document.getElementById('voiceIndicator'),
+            chatContainer: document.getElementById('chatContainer'),
+            textInput: document.getElementById('textInput'),
+            sendBtn: document.getElementById('sendBtn'),
+            startBtn: document.getElementById('startBtn'),
+            stopBtn: document.getElementById('stopBtn'),
+            testBtn: document.getElementById('testBtn'),
+            debugInfo: document.getElementById('debugInfo')
+        };
+
+        // Update debug info
+        function updateDebugInfo() {
+            document.getElementById('browserInfo').textContent = navigator.userAgent.split(' ')[0];
+            document.getElementById('speechSupport').textContent = !!(window.SpeechRecognition || window.webkitSpeechRecognition) ? '✅ Supported' : '❌ Not Supported';
+            document.getElementById('micStatus').textContent = isListening ? '🎤 Active' : '🔇 Inactive';
+        }
+
+        // Update status
+        function updateStatus(text, className) {
+            elements.status.textContent = text;
+            elements.status.className = `status ${className}`;
+            
+            if (className === 'listening') {
+                elements.voiceIndicator.className = 'voice-indicator voice-active';
+            } else {
+                elements.voiceIndicator.className = 'voice-indicator voice-inactive';
+            }
+            
+            updateDebugInfo();
+        }
+
+        // Add message to chat
+        function addMessage(role, text) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role}`;
+            
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar';
+            avatar.textContent = role === 'user' ? '👤' : '🤖';
+            
+            const content = document.createElement('div');
+            content.className = 'message-content';
+            content.textContent = text;
+            
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(content);
+            elements.chatContainer.appendChild(messageDiv);
+            elements.chatContainer.scrollTop = elements.chatContainer.scrollHeight;
+        }
+
+        // Text to speech
+        function speak(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.rate = 0.9;
+                utterance.pitch = 1.0;
+                utterance.volume = 1.0;
+                window.speechSynthesis.speak(utterance);
+            } else {
+                console.log('Speech synthesis not supported');
+            }
+        }
+
+        // Initialize speech recognition
+        function initSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                console.error('Speech recognition not supported');
+                return null;
+            }
+
+            const recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US';
+
+            recognition.onstart = () => {
+                console.log('🎤 Speech recognition started');
+                isListening = true;
+                updateStatus('Listening', 'listening');
+            };
+
+            recognition.onresult = async (event) => {
+                if (event.results.length > 0 && event.results[event.results.length - 1].isFinal) {
+                    const transcript = event.results[event.results.length - 1][0].transcript;
+                    console.log('🗣️ User said:', transcript);
+                    
+                    addMessage('user', transcript);
+                    await processMessage(transcript);
+                }
+            };
+
+            recognition.onerror = (event) => {
+                console.error('❌ Speech recognition error:', event.error);
+                isListening = false;
+                updateStatus('Error', 'error');
+                
+                if (event.error === 'no-speech') {
+                    setTimeout(() => {
+                        if (conversationActive) {
+                            recognition.start();
+                        }
+                    }, 1000);
+                }
+            };
+
+            recognition.onend = () => {
+                console.log('🎤 Speech recognition ended');
+                isListening = false;
+                updateStatus('Ready', 'ready');
+                
+                // Restart if conversation is active
+                if (conversationActive && !isListening) {
+                    setTimeout(() => {
+                        recognition.start();
+                    }, 500);
+                }
+            };
+
+            return recognition;
+        }
+
+        // Process message
+        async function processMessage(message) {
+            updateStatus('Processing', 'processing');
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        text: message
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                const data = await response.json();
+                addMessage('bot', data.response);
+                speak(data.response);
+                updateStatus('Ready', 'ready');
+                
+                // Test API connection
+                document.getElementById('apiStatus').textContent = '✅ Connected';
+                
+            } catch (error) {
+                console.error('❌ Message processing error:', error);
+                addMessage('bot', 'Sorry, I encountered an error. Please try again.');
+                updateStatus('Error', 'error');
+                document.getElementById('apiStatus').textContent = '❌ Error';
+            }
+        }
+
+        // Start conversation
+        async function startConversation() {
+            try {
+                // Request microphone permission
+                await navigator.mediaDevices.getUserMedia({ audio: true });
+                
+                conversationActive = true;
+                elements.startBtn.disabled = true;
+                elements.stopBtn.disabled = false;
+                
+                // Initialize and start speech recognition
+                recognition = initSpeechRecognition();
+                if (recognition) {
+                    recognition.start();
+                    addMessage('bot', 'Great! Microphone is ready. I\'m listening now. Go ahead and speak!');
+                    speak('Microphone is ready. I am listening now.');
+                }
+                
+            } catch (error) {
+                console.error('❌ Failed to start conversation:', error);
+                if (error.name === 'NotAllowedError') {
+                    alert('Microphone permission denied. Please allow microphone access.');
+                } else {
+                    alert('Failed to start conversation. Please check your microphone.');
+                }
+            }
+        }
+
+        // Stop conversation
+        function stopConversation() {
+            conversationActive = false;
+            elements.startBtn.disabled = false;
+            elements.stopBtn.disabled = true;
+            
+            if (recognition) {
+                recognition.stop();
+            }
+            
+            updateStatus('Ready', 'ready');
+            addMessage('bot', 'Conversation ended. Thanks for chatting!');
+        }
+
+        // Test microphone
+        async function testMicrophone() {
+            try {
+                await navigator.mediaDevices.getUserMedia({ audio: true });
+                addMessage('bot', '✅ Microphone test successful! Your microphone is working.');
+                document.getElementById('micStatus').textContent = '✅ Working';
+            } catch (error) {
+                console.error('❌ Microphone test failed:', error);
+                addMessage('bot', '❌ Microphone test failed. Please check your microphone permissions.');
+                document.getElementById('micStatus').textContent = '❌ Error';
+            }
+        }
+
+        // Send text message
+        async function sendMessage() {
+            const message = elements.textInput.value.trim();
+            if (!message) return;
+            
+            elements.textInput.value = '';
+            addMessage('user', message);
+            await processMessage(message);
+        }
+
+        // Handle enter key
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        // Test API connection on load
+        window.addEventListener('load', async () => {
+            updateDebugInfo();
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/health`);
+                if (response.ok) {
+                    document.getElementById('apiStatus').textContent = '✅ Connected';
+                } else {
+                    document.getElementById('apiStatus').textContent = '❌ Error';
+                }
+            } catch (error) {
+                document.getElementById('apiStatus').textContent = '❌ Disconnected';
+            }
+        });
+    </script>
+</body>
+</html>
