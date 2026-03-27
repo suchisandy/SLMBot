@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # SLMBot - AI Voice Assistant
 
 An intelligent voice-powered assistant using Microsoft Phi-3 Mini for enhanced conversation capabilities.
@@ -76,3 +77,6 @@ An intelligent voice-powered assistant using Microsoft Phi-3 Mini for enhanced c
 - MongoDB running on localhost:27017
 - Modern web browser with Web Speech API support
 - 8GB+ RAM recommended for Phi-3 Mini
+=======
+# SLMBot
+>>>>>>> 673907cef555036d6e48ea81af65e27ce7068ad4
